@@ -2,8 +2,8 @@
 <html>
 <head>
   <script>
-    var GVERSION="v0.8.1";
-    var LASTID="r78";
+    var GVERSION="v0.10.100";
+    var LASTID="r107";
     var debug = false;
   </script>
   <meta charset="UTF-8">
@@ -339,6 +339,9 @@
     .inputwrap:has(> .hspi):after{
       content: "used in HSPI";
     }
+    .inputwrap:has(> .fspi):after{
+      content: "used in FSPI";
+    }
     .inputwrap:has(> .wrover):after{
       content: "used in WROVER";
     }
@@ -349,7 +352,7 @@
     .inputwrap:has(> .textinput:focus):after {
       content: "";
     }
-    #pins-i2c, #pins-lcd, #display-pins-spi, #pins-nextion, .evenly {
+    #pins-i2c, #pins-lcd, #pins-tft-common, #display-pins-spi, #pins-nextion, .evenly {
       display: flex;
       justify-content: space-evenly;
     }
@@ -387,6 +390,66 @@
     }
     .button#docopy {
       min-width: 41px;
+    }
+    .button.preset-button {
+      min-width: 0;
+      padding: 6px 14px;
+      font-size: 15px;
+    }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+    .preset-note {
+      text-align: center;
+      color: #888;
+      font-size: 14px;
+      margin-top: 12px;
+    }
+    .preset-status {
+      text-align: center;
+      color: #e3d25f;
+      font-size: 14px;
+      min-height: 20px;
+      margin-top: 8px;
+    }
+    .advanced-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 0 12px;
+    }
+    .inputwrap.optwrap, .optinput {
+      max-width: 180px;
+    }
+    .advanced-grid .inputwrap.optwrap {
+      flex: 0 0 210px;
+      max-width: 210px;
+      margin-bottom: 8px;
+    }
+    .advanced-grid .optinput {
+      max-width: 210px;
+    }
+    .advanced-grid .inputtitle {
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    #pins-qspi .forexport + .forexport {
+      margin-top: 12px;
+    }
+    .preview-board-title {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #555;
+      font-size: 30px;
+      font-weight: bold;
+      text-align: center;
+      letter-spacing: 2px;
+      line-height: 42px;
     }
     .encoder-set {
       margin-top: 30px;
@@ -452,6 +515,11 @@
       width: 306px;
       height: 600px;
       background: #000 url(esp32dev.png) center center no-repeat;
+    }
+    #preview-pins-center.s3 {
+      background-image: url(esp32-s-dev.png);
+      background-size: 302px 694px;
+      background-position: center -76px;
     }
     #preview-pins-left, #preview-pins-right {
     }
@@ -706,7 +774,8 @@
           <li>Do not use 16-17 GPIOs on WROVER module.</li>
           <li>Do not pullup the 12th GPIO from the outside.</li>
           <li>Empty value = error.</li>
-          <li>GPIOs 34 to 39 are GPIs – input only pins. These pins don’t have internal pull-up or pull-down resistors. They can’t be used as outputs, so use these pins only as inputs.</li>
+          <li>On classic ESP32 GPIOs 34 to 39 are input-only. They can be used for inputs (MISO, buttons, sensors) but not outputs.</li>
+          <li>ESP32-S3 Dev boards use different GPIOs and SPI defaults: FSPI is the Arduino default bus (mosi-11, miso-13, sck-12). Flash/USB/UART pins are rejected by the generator; GPIO35-37 may be occupied by octal PSRAM on some S3 modules.</li>
           <li>Connect display and VS RST-pin to EN ESP32 pin (value&nbsp;-1).</li>
           <li>Try not to use GPIO 0 unnecessarily.</li>
         </ul>
@@ -725,8 +794,22 @@
       <div class="evenly">
         <label class="dsplabel"><input type="radio" class="radio espmodule rbox" name="espmodule" id="r71" data-target="wroom" checked /><span class="checkmark"></span>WROOM</label>
         <label class="dsplabel"><input type="radio" class="radio espmodule rbox" name="espmodule" id="r72" data-target="wrover" /><span class="checkmark"></span>WROVER</label>
+        <label class="dsplabel"><input type="radio" class="radio espmodule rbox" name="espmodule" id="r79" data-target="s3" /><span class="checkmark"></span>ESP32-S3 DEV</label>
       </div>
     </section><!-- MODULE -->
+    <!-- PRESETS -->
+    <hr class="double" />
+    <section id="presets">
+      <div class="title"><span>board presets</span></div><div class="help" data-targetid="help-presets" data-title="board presets">?</div>
+      <div class="presets">
+        <div class="button preset-button" title="Guition JC4827W543C: NV3041A QSPI + GT911 + SD + encoder + external I2S" onclick="applyPreset('jc4827-i2s');">JC4827W543C (I2S)</div>
+        <div class="button preset-button" title="Guition JC4827W543C: NV3041A QSPI + GT911 + SD + encoder + VS1053B" onclick="applyPreset('jc4827-vs1053');">JC4827W543C (VS1053)</div>
+        <div class="button preset-button" title="Sunton ESP32-2432S028R (Cheap Yellow Display 2.8 inch)" onclick="applyPreset('cyd2432');">ESP32-2432S028R</div>
+        <div class="button preset-button" title="Sunton ESP32-3248S035C (Cheap Yellow Display 3.5 inch, capacitive)" onclick="applyPreset('cyd3248');">ESP32-3248S035C</div>
+      </div>
+      <div class="preset-note">Presets only fill the form. Check your board revision and review the generated pin values before flashing.</div>
+      <div class="preset-status" id="preset-status"></div>
+    </section><!-- PRESETS -->
     <!-- SETUP -->
     <hr class="double" />
     <section id="setup">
@@ -743,6 +826,7 @@
         <label class="dsplabel"><input type="checkbox" class="checkbox checkbox-setup rbox" id="r6" data-target="setup-sdcard"/><span class="checkmark box"></span>SD CARD</label>
         <label class="dsplabel"><input type="checkbox" class="checkbox checkbox-setup rbox" id="r76" data-target="setup-rtc"/><span class="checkmark box"></span>RTC</label>
         <label class="dsplabel"><input type="checkbox" class="checkbox checkbox-setup rbox" id="r7" data-target="setup-etc"/><span class="checkmark box"></span>IR, LED, ETC.</label>
+        <label class="dsplabel"><input type="checkbox" class="checkbox checkbox-setup rbox" id="r92" data-target="setup-advanced"/><span class="checkmark box"></span>ADVANCED</label>
       </div>
     </section><!-- SETUP -->
     <!-- LANGUAGE -->
@@ -787,12 +871,17 @@
           <label class="dsplabel"><input type="radio" class="radio dspradio rbox libs-required adafruit" name="dspradio" id="r32" data-target="spi" data-type="DSP_ILI9486" /><span class="checkmark"></span>ILI9486</label>
           <label class="dsplabel"><input type="radio" class="radio dspradio rbox libs-required adafruit" name="dspradio" id="r73" data-target="spi" data-type="DSP_SSD1322" /><span class="checkmark"></span>SSD1322</label>
           <label class="dsplabel"><input type="radio" class="radio dspradio rbox libs-required adafruit" name="dspradio" id="r74" data-target="spi" data-type="DSP_ST7920" /><span class="checkmark"></span>ST7920</label>
+          <label class="dsplabel"><input type="radio" class="radio dspradio rbox libs-required adafruit" name="dspradio" id="r80" data-target="spi" data-type="DSP_ST7789_76" data-libs="Adafruit ST7735 and ST7789 Library" /><span class="checkmark"></span>ST7789 284x76</label>
+          <label class="dsplabel"><input type="radio" class="radio dspradio rbox" name="dspradio" id="r81" data-target="lcd" data-type="DSP_2002" /><span class="checkmark"></span>LCD 2002</label>
+          <label class="dsplabel"><input type="radio" class="radio dspradio rbox" name="dspradio" id="r82" data-target="i2c" data-type="DSP_2002I2C" /><span class="checkmark"></span>2002 I2C</label>
+          <label class="dsplabel"><input type="radio" class="radio dspradio rbox libs-required adafruit" name="dspradio" id="r83" data-target="spi" data-type="DSP_ST7789_170" data-libs="Adafruit ST7735 and ST7789 Library" /><span class="checkmark"></span>ST7789 320x170</label>
+          <label class="dsplabel"><input type="radio" class="radio dspradio rbox libs-required adafruit" name="dspradio" id="r84" data-target="qspi" data-type="DSP_NV3041A" /><span class="checkmark"></span>NV3041A QSPI</label>
         </div>
         <hr style="margin: 10px 40px 20px 40px;" />
         <div class="evenly">
           <label class="dsplabel"><input type="checkbox" class="checkbox rbox plus-nextion" name="dspbox" id="r33" /><span class="checkmark box"></span>+ NEXTION</label>
           <label class="dsplabel hidden" id="dsp-rotate" title="Optional 90 degree rotation for square displays"><input type="checkbox" class="checkbox rbox rotate90" id="r34" name="dspbox" /><span class="checkmark box"></span>ROTATE 90&#176;</label>
-          <label class="dsplabel hidden" id="dsp-invert" title="Invert title colors for OLED displays"><input type="checkbox" class="checkbox rbox invert-title" id="r35" name="dspbox" /><span class="checkmark box"></span>INVERT TITLE</label>
+          <label class="dsplabel hidden" id="dsp-invert" title="Invert title colors for OLED displays"><input type="checkbox" class="checkbox rbox invert-title" id="r35" name="dspbox" checked /><span class="checkmark box"></span>INVERT TITLE</label>
         </div>
         <div class="description"><a href="https://github.com/e2002/yoradio/wiki/Available-display-models" target="_blank">Available display models</a></div>
       </section>
@@ -822,13 +911,35 @@
             <div id="display-pins-spi" class="forexport" data-export="PINS">
               <div class="inputwrap"><span class="inputtitle">DC</span><input type="text" class="textinput" id="i1" data-define="TFT_DC" data-color="blue" value="4" maxlength="3"></div>
               <div class="inputwrap"><span class="inputtitle">CS</span><input type="text" class="textinput" id="i2" data-define="TFT_CS" data-color="blue" value="5" maxlength="3"></div>
-              <div class="inputwrap"><span class="inputtitle">RST</span><input type="text" class="textinput" id="i3" data-define="TFT_RST" data-color="blue" value="-1" maxlength="3"></div>
-              <div class="inputwrap"><span class="inputtitle">BACKLIGHT</span><input type="text" class="textinput" id="i4" data-define="BRIGHTNESS_PIN" data-color="blue" value="255" maxlength="3"></div>
             </div>
           </div>
-          <div id="pins-i2c" class="hidden displays-pins forexport" data-export="PINS">
+          <div id="pins-qspi" class="hidden displays-pins">
+            <h3 class="subtitle">DISPLAY QSPI BUS</h3>
+            <div class="evenly forexport" data-export="PINS">
+              <div class="inputwrap"><span class="inputtitle">CS</span><input type="text" class="textinput" id="i53" data-define="QSPI_CS" data-color="blue" value="45" maxlength="3"></div>
+              <div class="inputwrap"><span class="inputtitle">SCK</span><input type="text" class="textinput" id="i54" data-define="QSPI_SCK" data-color="blue" value="47" maxlength="3"></div>
+              <div class="inputwrap"><span class="inputtitle">D0</span><input type="text" class="textinput" id="i55" data-define="QSPI_D0" data-color="blue" value="21" maxlength="3"></div>
+              <div class="inputwrap"><span class="inputtitle">D1</span><input type="text" class="textinput" id="i56" data-define="QSPI_D1" data-color="blue" value="48" maxlength="3"></div>
+              <div class="inputwrap"><span class="inputtitle">D2</span><input type="text" class="textinput" id="i57" data-define="QSPI_D2" data-color="blue" value="40" maxlength="3"></div>
+              <div class="inputwrap"><span class="inputtitle">D3</span><input type="text" class="textinput" id="i58" data-define="QSPI_D3" data-color="blue" value="39" maxlength="3"></div>
+            </div>
+            <div class="evenly forexport" data-define="QSPI_SPI_HOST" data-export="RADIO">
+              <label class="dsplabel" title="Use the chip default: ESP32-S3 -> SPI3_HOST, classic ESP32 -> SPI2_HOST"><input type="radio" class="radio rbox" id="r89" name="qspihost" data-type="default" checked /><span class="checkmark"></span>AUTO (CHIP DEFAULT)</label>
+              <label class="dsplabel"><input type="radio" class="radio rbox" id="r90" name="qspihost" data-type="SPI2_HOST" /><span class="checkmark"></span>SPI2_HOST</label>
+              <label class="dsplabel"><input type="radio" class="radio rbox" id="r91" name="qspihost" data-type="SPI3_HOST" /><span class="checkmark"></span>SPI3_HOST</label>
+            </div>
+            <div class="evenly forexport" data-export="OPTIONS">
+              <div class="inputwrap optwrap"><span class="inputtitle">QSPI FREQ</span><input type="text" class="textinput optinput" id="i59" data-define="QSPI_FREQ" data-default="32000000" data-min="1000000" data-max="80000000" value="32000000" maxlength="9"></div>
+            </div>
+          </div>
+          <div id="pins-tft-common" class="hidden displays-pins evenly forexport" data-export="PINS">
+            <div class="inputwrap"><span class="inputtitle">RST</span><input type="text" class="textinput" id="i3" data-define="TFT_RST" data-color="blue" value="-1" maxlength="3"></div>
+            <div class="inputwrap"><span class="inputtitle">BACKLIGHT</span><input type="text" class="textinput" id="i4" data-define="BRIGHTNESS_PIN" data-color="blue" value="255" maxlength="3"></div>
+          </div>
+          <div id="pins-i2c" class="hidden displays-pins evenly forexport" data-export="PINS">
             <div class="inputwrap"><span class="inputtitle">SDA</span><input type="text" class="textinput" id="i5" data-define="I2C_SDA" data-color="blue" value="21" maxlength="3"></div>
             <div class="inputwrap"><span class="inputtitle">SCL</span><input type="text" class="textinput" id="i6" data-define="I2C_SCL" data-color="blue" value="22" maxlength="3"></div>
+            <div class="inputwrap"><span class="inputtitle">RST</span><input type="text" class="textinput" id="i60" data-define="I2C_RST" data-color="blue" value="-1" maxlength="3"></div>
           </div>
           <div id="pins-lcd" class="hidden displays-pins forexport" data-export="PINS">
             <div class="inputwrap"><span class="inputtitle">RS</span><input type="text" class="textinput" id="i7" data-define="LCD_RS" data-color="blue" value="" maxlength="3"></div>
@@ -931,7 +1042,7 @@
             <div class="inputwrap"><span class="inputtitle">Key</span><input type="text" class="textinput" id="i30" data-define="ENC_BTNB" data-color="green" value="39" maxlength="3"></div>
           </div>
           <div class="encoder-set evenly forexport" data-export="SET">
-            <label class="dsplabel"><input type="checkbox" class="checkbox setitem rbox" name="enc1pullup" id="r56" data-default="true" data-define="ENC_INTERNALPULLUP" /><span class="checkmark box"></span>INTERNAL PULLUP</label>
+            <label class="dsplabel"><input type="checkbox" class="checkbox setitem rbox" name="enc1pullup" id="r56" data-default="true" data-define="ENC_INTERNALPULLUP" checked /><span class="checkmark box"></span>INTERNAL PULLUP</label>
             <label class="dsplabel"><input type="checkbox" class="checkbox setitem rbox" name="enc1half" id="r57" data-default="false" data-define="ENC_HALFQUARD" /><span class="checkmark box"></span>HALFQUARD</label>
           </div>
         </div>
@@ -944,7 +1055,7 @@
             <div class="inputwrap"><span class="inputtitle">Key</span><input type="text" class="textinput" id="i33" data-define="ENC2_BTNB" data-color="lblue" value="32" maxlength="3"></div>
           </div>
           <div class="encoder-set evenly forexport" data-export="SET">
-            <label class="dsplabel"><input type="checkbox" class="checkbox setitem rbox" name="enc2pullup" id="r58" data-default="true" data-define="ENC2_INTERNALPULLUP" /><span class="checkmark box"></span>INTERNAL PULLUP</label>
+            <label class="dsplabel"><input type="checkbox" class="checkbox setitem rbox" name="enc2pullup" id="r58" data-default="true" data-define="ENC2_INTERNALPULLUP" checked /><span class="checkmark box"></span>INTERNAL PULLUP</label>
             <label class="dsplabel"><input type="checkbox" class="checkbox setitem rbox" name="enc2half" id="r59" data-default="false" data-define="ENC2_HALFQUARD" /><span class="checkmark box"></span>HALFQUARD</label>
           </div>
         </div>
@@ -965,17 +1076,26 @@
           <div class="evenly forexport" data-define="TS_HSPI" data-export="RADIO">
             <label class="dsplabel"><input type="radio" class="radio rbox spitype vspi" id="r62" name="tsspitype" data-type="default" data-define="TS_" data-color="yellow" checked /><span class="checkmark"></span>VSPI (mosi-23, miso-19, sck-18)</label>
             <label class="dsplabel"><input type="radio" class="radio rbox spitype" id="r63" name="tsspitype" data-type="true" data-define="TS_" data-color="yellow" /><span class="checkmark"></span>HSPI (mosi-13, miso-12, sck-14)</label>
+            <label class="dsplabel"><input type="radio" class="radio rbox spitype custom tscustom" id="r88" name="tsspitype" data-type="true" data-define="TS_" data-color="yellow" /><span class="checkmark"></span>CUSTOM</label>
           </div>
           <hr class="simple" />
           <div class="evenly forexport" data-export="PINS">
             <div class="inputwrap"><span class="inputtitle">CS</span><input type="text" class="textinput" id="i34" data-define="TS_CS" data-color="yellow" value="13" maxlength="3"></div>
+          </div>
+          <div class="evenly forexport hidden tscustompin" data-export="PINS">
+            <div class="inputwrap"><span class="inputtitle">SCK</span><input type="text" class="textinput exclude tspspic" id="i50" data-define="TS_SCK" data-color="yellow" value="255" maxlength="3"></div>
+            <div class="inputwrap"><span class="inputtitle">MISO</span><input type="text" class="textinput exclude tspspic" id="i51" data-define="TS_MISO" data-color="yellow" value="255" maxlength="3"></div>
+            <div class="inputwrap"><span class="inputtitle">MOSI</span><input type="text" class="textinput exclude tspspic" id="i52" data-define="TS_MOSI" data-color="yellow" value="255" maxlength="3"></div>
           </div>
         </div>
         <div class="ts-pins evenly hidden forexport" id="ts-cap" data-export="PINS">
           <div class="inputwrap"><span class="inputtitle">SDA</span><input type="text" class="textinput" id="i35" data-define="TS_SDA" data-color="yellow" value="33" maxlength="3"></div>
           <div class="inputwrap"><span class="inputtitle">SCL</span><input type="text" class="textinput" id="i36" data-define="TS_SCL" data-color="yellow" value="32" maxlength="3"></div>
           <div class="inputwrap"><span class="inputtitle">INT</span><input type="text" class="textinput" id="i37" data-define="TS_INT" data-color="yellow" value="21" maxlength="3"></div>
-          <div class="inputwrap"><span class="inputtitle">RST</span><input type="text" class="textinput" id="i38" data-define="TS_RST" data-color="yellow" value="22" maxlength="3"></div>
+          <div class="inputwrap"><span class="inputtitle">RST</span><input type="text" class="textinput" id="i38" data-define="TS_RST" data-color="yellow" value="25" maxlength="3"></div>
+          <div class="forexport" data-export="SET">
+            <label class="dsplabel" title="Rotation for GT911 panels mounted rotated (e.g. JC4827W543C)"><input type="checkbox" class="checkbox setitem rbox" id="r85" name="tsrotate90" data-default="false" data-define="TS_ROTATE_90" /><span class="checkmark box"></span>ROTATE 90&#176;</label>
+          </div>
         </div>
       </section>
     </div><!-- TOUCHSCREEN -->
@@ -1029,18 +1149,71 @@
           <label class="dsplabel"><input type="checkbox" class="checkbox checkbox-etc rbox libs-required" id="r67" data-target="etc-ir" data-libs="IRremoteESP8266" /><span class="checkmark box"></span>IR PIN</label>
           <label class="dsplabel"><input type="checkbox" class="checkbox checkbox-etc rbox" id="r68" data-target="etc-mute"/><span class="checkmark box"></span>MUTE PIN</label>
           <label class="dsplabel"><input type="checkbox" class="checkbox checkbox-etc rbox" id="r69" data-target="etc-wake"/><span class="checkmark box"></span>WAKE PIN</label>
-          <label class="dsplabel"><input type="checkbox" class="checkbox checkbox-etc rbox" id="r70" data-target="etc-light"/><span class="checkmark box"></span>LIGHT SENSOR</label>
+          <label class="dsplabel"><input type="checkbox" class="checkbox checkbox-etc rbox" id="r70" data-target="etc-light" data-extra="etc-light-opts"/><span class="checkmark box"></span>LIGHT SENSOR</label>
+        </div>
+        <div class="evenly forexport" data-export="SET">
+          <label class="dsplabel"><input type="checkbox" class="checkbox setitem rbox" id="r86" name="ledinvert" data-default="false" data-define="LED_INVERT" /><span class="checkmark box"></span>LED INVERT</label>
+          <label class="dsplabel s3-only hidden" id="etc-usebuiltin-led"><input type="checkbox" class="checkbox setitem rbox" id="r87" name="usebuiltinled" data-default="true" data-define="USE_BUILTIN_LED" checked /><span class="checkmark box"></span>USE BUILTIN LED</label>
         </div>
         <hr class="simple" />
         <div class="evenly forexport" data-export="PINS">
-          <div class="inputwrap hidden" id="etc-led"><span class="inputtitle">led indicator</span><input type="text" class="textinput" id="i40" data-define="LED_BUILTIN" data-color="pink" value="2" maxlength="3"></div>
+          <div class="inputwrap hidden" id="etc-led"><span class="inputtitle">led indicator</span><input type="text" class="textinput" id="i40" data-define="LED_BUILTIN" data-color="pink" value="255" maxlength="3"></div>
           <div class="inputwrap hidden" id="etc-ir"><span class="inputtitle">ir</span><input type="text" class="textinput" id="i41" data-define="IR_PIN" data-color="pink" value="255" maxlength="3"></div>
           <div class="inputwrap hidden" id="etc-mute"><span class="inputtitle">mute</span><input type="text" class="textinput" id="i42" data-define="MUTE_PIN" data-color="pink" value="255" maxlength="3"></div>
           <div class="inputwrap hidden" id="etc-wake"><span class="inputtitle">wake</span><input type="text" class="textinput" id="i43" data-define="WAKE_PIN" data-color="pink" value="255" maxlength="3"></div>
           <div class="inputwrap hidden" id="etc-light"><span class="inputtitle">light sensor</span><input type="text" class="textinput" id="i44" data-define="LIGHT_SENSOR" data-color="pink" value="255" maxlength="3"></div>
         </div>
+        <div class="evenly forexport hidden" id="etc-light-opts" data-export="OPTIONS">
+          <div class="inputwrap optwrap"><span class="inputtitle">AUTOBACKLIGHT MAX</span><input type="text" class="textinput optinput" id="i61" data-define="AUTOBACKLIGHT_MAX" data-default="2500" data-min="1" data-max="10000" value="2500" maxlength="5"></div>
+          <div class="inputwrap optwrap"><span class="inputtitle">AUTOBACKLIGHT MIN</span><input type="text" class="textinput optinput" id="i62" data-define="AUTOBACKLIGHT_MIN" data-default="12" data-min="0" data-max="100" value="12" maxlength="3"></div>
+        </div>
       </section>
     </div><!-- ETC -->
+    <!-- ADVANCED -->
+    <div id="setup-advanced" class="hidden">
+      <hr class="double" />
+      <section id="advanced">
+        <div class="title"><span>advanced options</span></div><div class="help" data-targetid="help-advanced" data-title="advanced options">?</div>
+        <h3 class="subtitle">DISPLAY TEXT CODEPAGE (5x7 FONT)</h3>
+        <div class="evenly forexport" data-define="DSP_CODEPAGE" data-export="RADIO">
+          <label class="dsplabel" title="Cyrillic: Russian, Ukrainian, Belarusian, Bulgarian, Serbian..."><input type="radio" class="radio rbox" name="codepage" id="r104" data-type="default" checked /><span class="checkmark"></span>CP1251 (CYRILLIC)</label>
+          <label class="dsplabel" title="Western Europe: English, German, French, Spanish, Italian, Portuguese..."><input type="radio" class="radio rbox" name="codepage" id="r105" data-type="DSP_CODEPAGE_CP1252" /><span class="checkmark"></span>CP1252 (WEST EU)</label>
+          <label class="dsplabel" title="Central Europe: Polish, Czech, Slovak, Hungarian, Romanian, Croatian..."><input type="radio" class="radio rbox" name="codepage" id="r106" data-type="DSP_CODEPAGE_CP1250" /><span class="checkmark"></span>CP1250 (CENTRAL EU)</label>
+          <label class="dsplabel" title="Turkish"><input type="radio" class="radio rbox" name="codepage" id="r107" data-type="DSP_CODEPAGE_CP1254" /><span class="checkmark"></span>CP1254 (TURKISH)</label>
+        </div>
+        <hr class="simple" />
+        <div class="advanced-grid forexport" data-export="SET">
+          <label class="dsplabel"><input type="checkbox" class="checkbox setitem rbox" id="r93" name="usefbuffer" data-default="true" data-define="USE_FBUFFER" checked /><span class="checkmark box"></span>USE FBUFFER</label>
+          <label class="dsplabel"><input type="checkbox" class="checkbox setitem rbox" id="r94" name="fullscrclock" data-default="true" data-define="FULL_SCR_CLOCK" checked /><span class="checkmark box"></span>FULL SCREENSAVER CLOCK</label>
+          <label class="dsplabel"><input type="checkbox" class="checkbox setitem rbox" id="r95" name="clockfontmono" data-default="true" data-define="CLOCKFONT_MONO" checked /><span class="checkmark box"></span>MONO CLOCK FONT</label>
+          <label class="dsplabel"><input type="checkbox" class="checkbox setitem rbox" id="r96" name="extweather" data-default="true" data-define="EXT_WEATHER" checked /><span class="checkmark box"></span>EXTENDED WEATHER</label>
+          <label class="dsplabel"><input type="checkbox" class="checkbox setitem rbox" id="r97" name="bitratefull" data-default="true" data-define="BITRATE_FULL" checked /><span class="checkmark box"></span>BITRATE FULL</label>
+          <label class="dsplabel"><input type="checkbox" class="checkbox setitem rbox" id="r98" name="sdautoplay" data-default="true" data-define="SD_AUTOPLAY" checked /><span class="checkmark box"></span>SD AUTOPLAY</label>
+          <label class="dsplabel"><input type="checkbox" class="checkbox setitem rbox" id="r99" name="rssidigit" data-default="false" data-define="RSSI_DIGIT" /><span class="checkmark box"></span>RSSI DIGIT</label>
+          <label class="dsplabel"><input type="checkbox" class="checkbox setitem rbox" id="r100" name="maxaudiosockettimeout" data-default="false" data-define="MAX_AUDIO_SOCKET_TIMEOUT" /><span class="checkmark box"></span>MAX AUDIO SOCKET TIMEOUT</label>
+          <label class="dsplabel"><input type="checkbox" class="checkbox setitem rbox" id="r101" name="mutelock" data-default="false" data-define="MUTE_LOCK" /><span class="checkmark box"></span>MUTE LOCK</label>
+          <label class="dsplabel"><input type="checkbox" class="checkbox setitem rbox" id="r102" name="stackdiag" data-default="false" data-define="STACK_DIAG" /><span class="checkmark box"></span>STACK DIAG</label>
+          <label class="dsplabel"><input type="checkbox" class="checkbox setitem rbox" id="r103" name="useota" data-default="false" data-define="USE_OTA" /><span class="checkmark box"></span>USE OTA</label>
+        </div>
+        <hr class="simple" />
+        <div class="advanced-grid forexport" data-export="OPTIONS">
+          <div class="inputwrap optwrap"><span class="inputtitle">SCREENSAVER SPEED</span><input type="text" class="textinput optinput" id="i63" data-define="SCREENSAVER_CLOCK_SPEED" data-default="5" data-min="1" data-max="10" value="5" maxlength="2"></div>
+          <div class="inputwrap optwrap"><span class="inputtitle">SCREENSAVER STEP MS</span><input type="text" class="textinput optinput" id="i64" data-define="SCREENSAVER_CLOCK_STEP_MS" data-default="40" data-min="10" data-max="1000" value="40" maxlength="4"></div>
+          <div class="inputwrap optwrap"><span class="inputtitle">CLOCK BOUNCE DEG</span><input type="text" class="textinput optinput" id="i65" data-define="SCREENSAVER_CLOCK_BOUNCE_JITTER_DEG" data-default="5" data-min="0" data-max="45" value="5" maxlength="2"></div>
+          <div class="inputwrap optwrap"><span class="inputtitle">CLOCK FRAME GUARD</span><input type="text" class="textinput optinput" id="i66" data-define="SCREENSAVER_CLOCK_FRAME_GUARD" data-default="2" data-min="0" data-max="10" value="2" maxlength="2"></div>
+          <div class="inputwrap optwrap"><span class="inputtitle">ST7796 SPI FREQ</span><input type="text" class="textinput optinput" id="i67" data-define="ST7796_SPI_FREQ" data-default="80000000" data-min="1000000" data-max="80000000" value="80000000" maxlength="9"></div>
+          <div class="inputwrap optwrap"><span class="inputtitle">BACKLIGHT PWM FREQ</span><input type="text" class="textinput optinput" id="i68" data-define="BACKLIGHT_PWM_FREQ" data-default="20000" data-min="100" data-max="1000000" value="20000" maxlength="7"></div>
+          <div class="inputwrap optwrap"><span class="inputtitle">ENC DEBOUNCE MS</span><input type="text" class="textinput optinput" id="i69" data-define="ENC_DEBOUNCE_MS" data-default="3" data-min="0" data-max="100" value="3" maxlength="3"></div>
+          <div class="inputwrap optwrap"><span class="inputtitle">ENC ACCEL CUTOFF MS</span><input type="text" class="textinput optinput" id="i70" data-define="ENC_ACCEL_CUTOFF_MS" data-default="80" data-min="1" data-max="1000" value="80" maxlength="4"></div>
+          <div class="inputwrap optwrap"><span class="inputtitle">BTN DEBOUNCE TICKS</span><input type="text" class="textinput optinput" id="i71" data-define="BTN_DEBOUNCE_TICKS" data-default="60" data-min="0" data-max="1000" value="60" maxlength="4"></div>
+          <div class="inputwrap optwrap"><span class="inputtitle">VS1053 DREQ TIMEOUT MS</span><input type="text" class="textinput optinput" id="i72" data-define="VS1053_DREQ_TIMEOUT_MS" data-default="100" data-min="10" data-max="5000" value="100" maxlength="4"></div>
+          <div class="inputwrap optwrap"><span class="inputtitle">STREAM STALL TIMEOUT MS</span><input type="text" class="textinput optinput" id="i73" data-define="AUDIO_STREAM_STALL_TIMEOUT_MS" data-default="8000" data-min="1000" data-max="60000" value="8000" maxlength="5"></div>
+          <div class="inputwrap optwrap"><span class="inputtitle">SD MAX LEVELS</span><input type="text" class="textinput optinput" id="i74" data-define="SD_MAX_LEVELS" data-default="3" data-min="1" data-max="20" value="3" maxlength="2"></div>
+          <div class="inputwrap optwrap"><span class="inputtitle">IR TIMEOUT</span><input type="text" class="textinput optinput" id="i75" data-define="IR_TIMEOUT" data-default="80" data-min="1" data-max="1000" value="80" maxlength="4"></div>
+          <div class="inputwrap optwrap"><span class="inputtitle">IR BUFSIZE</span><input type="text" class="textinput optinput" id="i76" data-define="IR_BUFSIZE" data-default="128" data-min="32" data-max="1024" value="128" maxlength="4"></div>
+        </div>
+      </section>
+    </div><!-- ADVANCED -->
     <hr class="double" />
     <div id="submit" class="evenly">
       <div class="button apply" title="Reset to defaults" onclick="window.scrollTo(0, 0); window.location.href = window.location.href.split('?')[0];">reset</div>
@@ -1057,8 +1230,15 @@
         <div id="helptitle"></div>
         <div id="helpcontent">
           <div class="helpitem hidden" id="help-module">
-            <p>Auxiliary section that allows you to prohibit the appointment of GPIOs 16-17 when choosing ESP32-WROVER module.</p>
+            <p>Select your ESP32 module type. WROOM/WROVER are classic ESP32 modules; WROVER has GPIO16-17 reserved for PSRAM. ESP32-S3 DEV selects the ESP32-S3 Dev board pinout, valid GPIO set, FSPI default bus and S3-specific LED options. On S3 modules with octal PSRAM GPIO35-37 may be occupied.</p>
+            <p>This selection affects validation, preview and automatic pin repair: when you switch between classic ESP32 and ESP32-S3, invalid or target-specific default pins are replaced with valid defaults for the selected module (conflicts are resolved automatically). Choose the matching board in Arduino IDE separately.</p>
             <p>Values in this section are not included in myoptions.h</p>
+          </div>
+          <div class="helpitem hidden" id="help-presets">
+            <p>Presets fill in a known board configuration. They are based on project HWID files and the <a href="https://github.com/e2002/yoradio/wiki/ESP32-TFT-Boards-configurations" target="_blank">ESP32 TFT Boards configurations</a> wiki page.</p>
+            <p>JC4827W543C presets: NV3041A QSPI display, GT911 touch (rotated 90 degrees), SD card, encoder, and either an external I2S DAC or VS1053B.</p>
+            <p>ESP32-2432S028R and ESP32-3248S035C presets (Cheap Yellow Display): ILI9341/ST7796 display, touch, backlight, LED invert, light sensor and autobacklight. Some boards need the R17/RP20 modification described in the wiki. On ESP32-3248S035C the wiki IR pin (21) is shared with the GT911 INT pin, so IR is left disabled in the preset.</p>
+            <p>Presets only change the form; review all pins before generating myoptions.h.</p>
           </div>
           <div class="helpitem hidden" id="help-setup">
             <p>Here you need to mark the hardware that you want to connect / which is connected.</p>
@@ -1083,7 +1263,7 @@
           </div>
           <div class="helpitem hidden" id="help-display-pins">
             <p>Depending on the selected display type above, its connection options are displayed here.</p>
-            <p>If you have any questions about choosing VSPI vs HSPI, please read <a href="https://randomnerdtutorials.com/esp32-spi-communication-arduino/#esp32-spi-pins" target="_blank">this</a> article or leave the default value of this setting.</p>
+            <p>On classic ESP32 the Arduino default SPI bus is VSPI (SCK 18, MISO 19, MOSI 23); HSPI uses SCK 14, MISO 12, MOSI 13. On ESP32-S3 the default bus is FSPI (SCK 12, MISO 13, MOSI 11); HSPI is not available with default pins, so only FSPI is offered for displays.</p>
             <p>Parameters added to myoptions.h (default value specified):</p>
             <p class="title">SPI Displays</p>
             <code>
@@ -1093,16 +1273,31 @@
 /*  HSPI PINS. Set DSP_HSPI to true
     SCL(SCK, CLK) must be connected to pin 14
     SDA(MOSI, DIN, SDI) must be connected to pin 13  */
+/*  ESP32-S3 FSPI (DSP_HSPI remains false)
+    SCL(SCK) = 12, MISO = 13, MOSI = 11  */
 <span>#define DSP_HSPI        false</span>    /*  Use HSPI for display  */
 <span>#define TFT_CS          5</span>        /*  SPI CS pin  */
 <span>#define TFT_RST         -1</span>       /*  SPI RST pin */
 <span>#define TFT_DC          4</span>        /*  SPI DC/RS pin  */
 <span>#define BRIGHTNESS_PIN  255</span>      /* BRIGHTNESS Pin  */
             </code>
+            <p class="title">QSPI Displays (NV3041A / ST3401A)</p>
+            <code>
+<span>#define QSPI_CS         45</span>       /*  QSPI CS  */
+<span>#define QSPI_SCK        47</span>       /*  QSPI clock */
+<span>#define QSPI_D0         21</span>       /*  QSPI data 0 */
+<span>#define QSPI_D1         48</span>       /*  QSPI data 1 */
+<span>#define QSPI_D2         40</span>       /*  QSPI data 2 */
+<span>#define QSPI_D3         39</span>       /*  QSPI data 3 */
+<span>#define QSPI_FREQ       32000000</span> /*  QSPI clock, NV3041A max 32 MHz */
+<span>#define QSPI_SPI_HOST   SPI3_HOST</span> /*  explicit host: S3 default SPI3_HOST, classic ESP32 SPI2_HOST */
+            </code>
+            <p>QSPI_SPI_HOST AUTO omits the define and uses the target-aware default from options.h, keeping the Arduino default SPI bus free for SD/VS1053.</p>
             <p class="title">I2C Displays</p>
             <code>
 <span>#define I2C_SDA         21</span>       /*  I2C SDA pin  */
 <span>#define I2C_SCL         22</span>       /*  I2C SCL pin  */
+<span>#define I2C_RST         -1</span>       /*  I2C reset pin (optional) */
             </code>
             <p class="title">LCD Displays</p>
             <code>
@@ -1133,7 +1328,7 @@
           </div>
           <div class="helpitem hidden" id="help-audio-pins">
             <p>Depending on the selected audio decoder type above, its connection options are displayed here.</p>
-            <p>If you have any questions about choosing VSPI vs HSPI, please read <a href="https://randomnerdtutorials.com/esp32-spi-communication-arduino/#esp32-spi-pins" target="_blank">this</a> article or leave the default value of this setting.</p>
+            <p>On classic ESP32 VS1053 uses VSPI by default (or HSPI if VS_HSPI is true). On ESP32-S3 it uses the default FSPI bus (SCK 12, MISO 13, MOSI 11); HSPI is not available with default pins.</p>
             <p>Parameters added to myoptions.h (default value specified):</p>
             <p class="title">VS1053B</p>
             <code>
@@ -1207,23 +1402,17 @@
             </code>
           </div>
           <div class="helpitem hidden" id="help-touchscreen">
-            <p>Currently two touchscreen controllers are supported - XPT2046 and GT911</p>
-            <p>If you have any questions about choosing VSPI vs HSPI, please read <a href="https://randomnerdtutorials.com/esp32-spi-communication-arduino/#esp32-spi-pins" target="_blank">this</a> article or leave the default value of this setting.</p>
+            <p>Currently two touchscreen controllers are supported - XPT2046 (SPI) and GT911 (I2C).</p>
+            <p>SPI touch can use the default bus, HSPI, or CUSTOM pins (TS_SPIPINS). On ESP32-S3 the default bus is FSPI (SCK 12, MISO 13, MOSI 11); use CUSTOM/TS_SPIPINS for other pins. TS_SPIPINS order is SCK, MISO, MOSI.</p>
             <p>Parameters added to myoptions.h (default value specified):</p>
             <p class="title">Resistive SPI touch screen (XPT2046)</p>
             <code>
-/*  TS VSPI PINS.
-    CLK must be connected to pin 18
-    DIN must be connected to pin 23
-    DO  must be connected to pin 19
-    IRQ - not connected */
-/*  TS HSPI PINS.
-    CLK must be connected to pin 14
-    DIN must be connected to pin 13
-    DO  must be connected to pin 12
-    IRQ - not connected */
-<span>#define TS_CS     255</span>    /*  Touch screen CS pin  */
+/*  TS default VSPI PINS (classic ESP32): SCK=18, MISO=19, MOSI=23
+    TS default FSPI PINS (ESP32-S3):    SCK=12, MISO=13, MOSI=11
+    TS HSPI PINS (classic ESP32):       SCK=14, MISO=12, MOSI=13 */
+<span>#define TS_CS     13</span>     /*  Touch screen CS pin  */
 <span>#define TS_HSPI   false</span>  /*  Use HSPI for Touch screen  */
+<span>#define TS_SPIPINS 25, 39, 32</span> /*  CUSTOM: SCK, MISO, MOSI  */
             </code>
             <p class="title">Capacitive I2C touch screen (GT911)</p>
             <code>
@@ -1231,6 +1420,7 @@
 <span>#define TS_SCL                32</span>
 <span>#define TS_INT                21</span>
 <span>#define TS_RST                25</span>
+<span>#define TS_ROTATE_90          1</span>  /*  optional: rotate touch 90 degrees */
             </code>
             <p class="title">The default value for TS_MODEL</p>
             <code>
@@ -1238,7 +1428,7 @@
             </code>
           </div>
           <div class="helpitem hidden" id="help-sdcard">
-            <p>If you have any questions about choosing VSPI vs HSPI, please read <a href="https://randomnerdtutorials.com/esp32-spi-communication-arduino/#esp32-spi-pins" target="_blank">this</a> article or leave the default value of this setting.</p>
+            <p>On classic ESP32 SD uses VSPI (SCK 18, MISO 19, MOSI 23) by default, or HSPI (SCK 14, MISO 12, MOSI 13) when SD_HSPI is true. On ESP32-S3 the default bus is FSPI (SCK 12, MISO 13, MOSI 11). CUSTOM uses SD_SPIPINS (order: SCK, MISO, MOSI) on a separate SPI instance.</p>
             <p>Parameters added to myoptions.h (default value specified):</p>
             <code>
 /*  MISO is the same as D0, MOSI is the same as D1 */
@@ -1250,6 +1440,7 @@
     SD SCK must be connected to pin 14
     SD MISO must be connected to pin 12
     SD MOSI must be connected to pin 13  */
+/*  ESP32-S3 FSPI PINS: SCK=12, MISO=13, MOSI=11 */
 /*  SD CUSTOM SPI.
     #define SD_SPIPINS	PIN, PIN, PIN	/* SCK, MISO, MOSI  */
 <span>#define SD_HSPI       false</span>
@@ -1266,31 +1457,55 @@
             </code>
           </div>
           <div class="helpitem hidden" id="help-etc">
-            <p>Settings for built-in LED, IR receiver and other pins.</p>
+            <p>Settings for built-in LED, IR receiver, light sensor and other pins.</p>
+            <p>On ESP32-S3, <strong>USE BUILTIN LED</strong> controls USE_BUILTIN_LED (default true = Arduino onboard RGB LED pseudo-pin). If LED PIN is enabled on S3, the generator emits USE_BUILTIN_LED false and LED_BUILTIN_S3 instead of LED_BUILTIN. On classic ESP32 the LED PIN value is emitted as LED_BUILTIN.</p>
             <p>Parameters added to myoptions.h (default value specified):</p>
             <code>
-<span>#define LED_BUILTIN   255</span>    /*  Onboard LED Pin */
+<span>#define LED_BUILTIN   255</span>    /*  Onboard LED Pin (classic ESP32) */
+<span>#define LED_BUILTIN_S3 255</span>   /*  Onboard LED Pin (ESP32-S3, with USE_BUILTIN_LED false) */
+<span>#define USE_BUILTIN_LED true</span>  /*  ESP32-S3 built-in Arduino RGB LED */
+<span>#define LED_INVERT    false</span>   /*  Invert Onboard LED? */
 <span>#define IR_PIN        255</span>    /* <a href="https://github.com/e2002/yoradio/blob/main/Controls.md#ir-receiver" target="_blank"><u>More about IR Receiver</u></a> */
-<span>#define MUTE_PIN      55</span>     /*  MUTE Pin */
+<span>#define MUTE_PIN      255</span>    /*  MUTE Pin */
 <span>#define WAKE_PIN      255</span>    /*  Wake Pin (for manual wakeup from sleep mode) */
-/* can match with BTN_XXXX, ENC_BTNB, ENC2_BTNB.  must be one of: 0,2,4,12,13,14,15,25,26,27,32,33,34,35,36,39) */
+/* can match with BTN_XXXX, ENC_BTNB, ENC2_BTNB.  must be one of: 0,2,4,12,13,14,15,25,26,27,32,33,34,35,36,39 (classic) */
 <span>#define LIGHT_SENSOR  255</span>    /*  Light sensor  */
+<span>#define AUTOBACKLIGHT_MAX 2500</span> /*  Autobacklight maximum ADC value */
+<span>#define AUTOBACKLIGHT_MIN 12</span>   /*  Autobacklight minimum brightness */
             </code>
-            <p>Settings currently not processed by the generator (you can specify them manually in the finished file myoptions.h:</p>
-            <p>Add them only if there is a real need.</p>
-            <p>Parameters added to myoptions.h (default value specified):</p>
+            <p>Other options are available in the <strong>ADVANCED</strong> section; the full list with defaults is always in src/core/options.h. Add manual options only if there is a real need.</p>
+          </div>
+          <div class="helpitem hidden" id="help-advanced">
+            <p>Optional tunables from src/core/options.h. Default values are not written to myoptions.h. Only change them if you know what you are doing.</p>
             <code>
-<span>#define LED_INVERT    false</span>    /*  Invert Onboard LED? */
-<span>#define MUTE_VAL    HIGH</span>   /*  Write this to MUTE_PIN when player is stopped */
-/*  Autobacklight function. See options.h for exsample  */
-<span>#define AUTOBACKLIGHT(x)  *function*</span>
-/* IR_TIMEOUT. See kTimeout description in <a href="https://github.com/crankyoldgit/IRremoteESP8266/blob/master/examples/IRrecvDumpV2/IRrecvDumpV2.ino" target="_blank">IRremoteESP8266 exsample</a>  */
-<span>#define IR_TIMEOUT      80 </span>        
-
-<span>#define BTN_LONGPRESS_LOOP_DELAY    200</span>  /*  Delay between calling DuringLongPress event */
-<span>#define BTN_CLICK_TICKS    300</span> /*  Event Timing https://github.com/mathertel/OneButton#event-timing */
-<span>#define BTN_PRESS_TICKS    500</span> /*  Event Timing https://github.com/mathertel/OneButton#event-timing */
+<span>#define USE_FBUFFER                   true</span>  /*  display framebuffer when available */
+<span>#define FULL_SCR_CLOCK                true</span>  /*  full-screen screensaver clock */
+<span>#define CLOCKFONT_MONO                true</span>  /*  monospace clock font */
+<span>#define EXT_WEATHER                   true</span>  /*  extended weather */
+<span>#define BITRATE_FULL                  true</span>  /*  full bitrate badge */
+<span>#define SD_AUTOPLAY                   true</span>  /*  auto play from SD when inserted */
+<span>#define RSSI_DIGIT                    false</span> /*  numeric RSSI */
+<span>#define MAX_AUDIO_SOCKET_TIMEOUT      false</span> /*  max audio socket timeout */
+<span>#define MUTE_LOCK                     false</span> /*  lock MUTE_PIN (VS1053 shield rev2) */
+<span>#define STACK_DIAG                    false</span> /*  log task stack high-water marks */
+<span>#define USE_OTA                       false</span> /*  enable ArduinoOTA */
+<span>#define SCREENSAVER_CLOCK_SPEED       5</span>
+<span>#define SCREENSAVER_CLOCK_STEP_MS     40</span>
+<span>#define SCREENSAVER_CLOCK_BOUNCE_JITTER_DEG 5</span>
+<span>#define SCREENSAVER_CLOCK_FRAME_GUARD 2</span>
+<span>#define ST7796_SPI_FREQ               80000000</span>
+<span>#define BACKLIGHT_PWM_FREQ            20000</span>
+<span>#define ENC_DEBOUNCE_MS               3</span>
+<span>#define ENC_ACCEL_CUTOFF_MS           80</span>
+<span>#define BTN_DEBOUNCE_TICKS            60</span>
+<span>#define VS1053_DREQ_TIMEOUT_MS        100</span>
+<span>#define AUDIO_STREAM_STALL_TIMEOUT_MS 8000</span>
+<span>#define SD_MAX_LEVELS                 3</span>
+<span>#define IR_TIMEOUT                    80</span>
+<span>#define IR_BUFSIZE                    128</span>
             </code>
+            <p>Display text codepage selects the 5x7 GLCD font table and UTF-8 transcoding for the graphic display (TFT/OLED): CP1251, CP1252, CP1250 or CP1254. Unsupported characters fall back to ASCII/transliteration. LCD 1602/2004 and Nextion use their own character handling.</p>
+            <p>More overrideable options (colors/themes, timeouts, watchdog, MQTT, OTA passwords, etc.) are documented in src/core/options.h.</p>
           </div>
         </div>
         <div id="helpfooter" class="evenly"><div class="button apply hlbutton" onclick="doneHelp();">ок</div></div>
@@ -1300,21 +1515,279 @@
 </body>
 <script>
   var defaultValues = { "TFT_DC":       4,   "TFT_CS":        5,  "TFT_RST":    -1, "BRIGHTNESS_PIN": 255,
-                        "I2C_SDA":      21,  "I2C_SCL":       22, 
-                        "I2S_DOUT":     27,  "I2S_BCLK":      26, "I2S_LRC":    25,
-                        "VS1053_DCS":   25,  "VS1053_DREQ":   26, "VS1053_RST": -1,
-                        "TS_CS":        13,  "TS_SDA":        33, "TS_SCL":     32, "TS_INT":         21,   "TS_RST":   25,
-                        "LED_BUILTIN":  255, "MUTE_PIN":      255,"WAKE_PIN":   255,"LIGHT_SENSOR":   255,  "IR_PIN":   255,
-                        "BTN_LEFT":     255, "BTN_CENTER":    255,"BTN_RIGHT":  255,"BTN_UP":         255,  "BTN_DOWN": 255, "BTN_MODE": 255 };
-  
+                        "QSPI_CS":     45,  "QSPI_SCK":     47,  "QSPI_D0":    21, "QSPI_D1":        48,  "QSPI_D2": 40, "QSPI_D3": 39,
+                        "I2C_SDA":     21,  "I2C_SCL":      22,  "I2C_RST":    -1,
+                        "I2S_DOUT":    27,  "I2S_BCLK":     26,  "I2S_LRC":    25,
+                        "VS1053_CS":  255,  "VS1053_DCS":   25,  "VS1053_DREQ": 26, "VS1053_RST": -1,
+                        "TS_CS":       13,  "TS_SDA":       33,  "TS_SCL":     32, "TS_INT":         21,   "TS_RST":   25,
+                        "LED_BUILTIN": 255, "MUTE_PIN":     255, "WAKE_PIN":   255, "LIGHT_SENSOR":  255,  "IR_PIN":   255,
+                        "BTN_LEFT":    255, "BTN_CENTER":   255, "BTN_RIGHT":  255, "BTN_UP":        255,  "BTN_DOWN": 255, "BTN_MODE": 255 };
+
   var atimeout;
-  var validGPIOs = [-1,0,2,4,5,12,13,14,15,16,17,18,19,21,22,23,25,26,27,32,33,34,35,36,39,255];
-  var vspiGPIOs  = [ 18,19,23 ];
-  var hspiGPIOs  = [ 12,13,14 ];
+  var validGPIOsClassic = [-1,0,2,4,5,12,13,14,15,16,17,18,19,21,22,23,25,26,27,32,33,34,35,36,39,255];
+  var validGPIOsS3 = [-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,35,36,37,38,39,40,41,42,45,46,47,48,255];
   var isWrover   = false;
+  var currentTarget = 'wroom';
+  var classicPreviewLeft = '';
+  var classicPreviewRight = '';
   window.addEventListener('load', onLoad);
+
+  function getTarget(){
+    if(document.getElementById('r79').checked) return 's3';
+    if(document.getElementById('r72').checked) return 'wrover';
+    return 'wroom';
+  }
+  function getValidGPIOs(target){
+    return target === 's3' ? validGPIOsS3 : validGPIOsClassic;
+  }
+  function isVisible(el){
+    return !!el && el.offsetParent !== null;
+  }
+  function clearErrorClasses(){
+    let elements = document.getElementsByClassName('textinput');
+    for (var i = 0; i < elements.length; i++) {
+      elements[i].classList.remove('error');
+      elements[i].classList.remove('conflict');
+      elements[i].classList.remove('invalid');
+      elements[i].classList.remove('wrover');
+      elements[i].classList.remove('vspi');
+      elements[i].classList.remove('hspi');
+      elements[i].classList.remove('fspi');
+    }
+  }
+  function getBusPins(radio, target){
+    if(radio.classList.contains('custom')) return null;
+    if(target === 's3') return [11, 13, 12]; // MOSI, MISO, SCK (FSPI)
+    if(radio.classList.contains('vspi')) return [23, 19, 18];
+    return [13, 12, 14];
+  }
+  function getBusClass(radio, target){
+    if(target === 's3') return 'fspi';
+    return radio.classList.contains('vspi') ? 'vspi' : 'hspi';
+  }
+  function setSpiLabel(radio, text){
+    const label = radio.closest('label');
+    if(!label) return;
+    for (let i = label.childNodes.length - 1; i >= 0; i--) {
+      if(label.childNodes[i].nodeType === 3 && label.childNodes[i].nodeValue.trim() !== ''){
+        label.childNodes[i].nodeValue = text;
+        return;
+      }
+    }
+  }
+  function isValidTargetPin(raw, target){
+    if(raw === '-1' || raw === '255') return true;
+    if(!/^\d+$/.test(raw)) return false;
+    let val = parseInt(raw, 10);
+    if(!getValidGPIOs(target).includes(val)) return false;
+    if(target === 'wrover' && (val === 16 || val === 17)) return false;
+    return true;
+  }
+  function applyTargetPinDefaults(oldTarget, newTarget){
+    if(oldTarget === newTarget) return;
+    let oldCol = oldTarget === 's3' ? 1 : 0;
+    let newCol = newTarget === 's3' ? 1 : 0;
+    // [classic ESP32, ESP32-S3] defaults/fallbacks for every pin field.
+    let pinDefaults = {
+      'i1':  ['4', '4'],     'i2':  ['5', '5'],     'i3':  ['-1', '-1'],   'i4':  ['255', '255'],
+      'i53': ['5', '45'],    'i54': ['2', '47'],    'i55': ['12', '21'],
+      'i56': ['13', '48'],   'i57': ['22', '40'],   'i58': ['32', '39'],
+      'i5':  ['21', '8'],    'i6':  ['22', '9'],    'i60': ['-1', '-1'],
+      'i7':  ['', ''],       'i8':  ['', ''],       'i9':  ['', ''],       'i10': ['', ''],
+      'i11': ['', ''],       'i12': ['', ''],       'i13': ['', ''],       'i14': ['', ''],
+      'i15': ['27', '16'],   'i16': ['26', '15'],   'i17': ['25', '7'],
+      'i18': ['27', '16'],   'i19': ['25', '15'],   'i20': ['26', '7'],    'i21': ['-1', '-1'],
+      'i22': ['', ''],       'i23': ['', ''],       'i24': ['', ''],       'i25': ['', ''],
+      'i26': ['', ''],       'i27': ['', ''],
+      'i28': ['36', '36'],   'i29': ['34', '35'],   'i30': ['39', '37'],
+      'i31': ['35', '42'],   'i32': ['33', '41'],   'i33': ['32', '46'],
+      'i34': ['13', '13'],   'i35': ['33', '6'],    'i36': ['32', '10'],
+      'i37': ['21', '3'],    'i38': ['25', '38'],
+      'i48': ['255', '255'], 'i49': ['255', '255'],
+      'i39': ['255', '255'],
+      'i45': ['25', '18'],   'i46': ['39', '17'],   'i47': ['32', '10'],
+      'i50': ['25', '18'],   'i51': ['39', '17'],   'i52': ['32', '10'],
+      'i40': ['255', '255'], 'i41': ['255', '255'], 'i42': ['255', '255'],
+      'i43': ['255', '255'], 'i44': ['255', '255']
+    };
+    let changed = {};
+    for (let id in pinDefaults) {
+      let el = document.getElementById(id);
+      if(!el) continue;
+      let raw = el.value.trim();
+      if(raw === '') continue;
+      let def = pinDefaults[id];
+      let oldDef = def[oldCol];
+      let newDef = def[newCol];
+      if(raw === oldDef && newDef !== oldDef){
+        el.value = newDef;
+        changed[id] = true;
+      }else if(!isValidTargetPin(raw, newTarget)){
+        el.value = newDef;
+        changed[id] = true;
+      }
+    }
+    // Resolve duplicate / reserved-bus conflicts created by translation.
+    let used = {};
+    let spitypes = document.getElementsByClassName('spitype');
+    for (var i = 0; i < spitypes.length; i++) {
+      if(!isVisible(spitypes[i]) || !spitypes[i].checked) continue;
+      let busPins = getBusPins(spitypes[i], newTarget);
+      if(!busPins) continue;
+      for (var k = 0; k < busPins.length; k++) used[busPins[k]] = '__bus__';
+    }
+    function canUsePin(val){
+      return val !== null && val !== undefined && /^\d+$/.test(String(val)) &&
+             used[parseInt(val, 10)] === undefined && isValidTargetPin(String(val), newTarget);
+    }
+    function findFreePin(){
+      let valid = getValidGPIOs(newTarget);
+      for (var j = 0; j < valid.length; j++) {
+        let p = valid[j];
+        if(p <= 0 || p === 255) continue;
+        if(newTarget === 'wrover' && (p === 16 || p === 17)) continue;
+        if(used[p] === undefined) return p;
+      }
+      return null;
+    }
+    for (let id in pinDefaults) {
+      let el = document.getElementById(id);
+      if(!el || !isVisible(el)) continue;
+      let raw = el.value.trim();
+      if(raw === '' || raw === '-1' || raw === '255') continue;
+      if(!isValidTargetPin(raw, newTarget)) continue;
+      let val = parseInt(raw, 10);
+      if(used[val] === undefined){
+        used[val] = id;
+        continue;
+      }
+      let def = pinDefaults[id][newCol];
+      let defVal = parseInt(def, 10);
+      if(def !== '' && def !== raw && canUsePin(def)){
+        el.value = def;
+        if(!isNaN(defVal) && def !== '255' && def !== '-1') used[defVal] = id;
+        continue;
+      }
+      let prevId = used[val];
+      if(prevId && prevId !== '__bus__'){
+        let prevEl = document.getElementById(prevId);
+        if(prevEl && changed[prevId] && !changed[id]){
+          let freePin = findFreePin();
+          if(freePin !== null){
+            prevEl.value = String(freePin);
+            used[freePin] = prevId;
+            used[val] = id;
+            continue;
+          }
+        }
+        let prevDef = pinDefaults[prevId] ? pinDefaults[prevId][newCol] : null;
+        let prevDefVal = prevDef !== null ? parseInt(prevDef, 10) : NaN;
+        if(prevEl && prevDef !== null && prevDef !== prevEl.value && canUsePin(prevDef)){
+          prevEl.value = prevDef;
+          if(!isNaN(prevDefVal) && prevDef !== '255' && prevDef !== '-1') used[prevDefVal] = prevId;
+          used[val] = id;
+          continue;
+        }
+      }
+      let freePin = findFreePin();
+      if(freePin !== null){
+        el.value = String(freePin);
+        used[freePin] = id;
+      }
+    }
+  }
+  function onModuleClick(){
+    let oldTarget = currentTarget;
+    let newTarget = getTarget();
+    applyTargetPinDefaults(oldTarget, newTarget);
+    currentTarget = newTarget;
+    updateTargetUI();
+    clearErrorClasses();
+  }
+  function updateTargetUI(){
+    const target = getTarget();
+    let s3only = document.getElementsByClassName('s3-only');
+    for (var i = 0; i < s3only.length; i++) {
+      s3only[i].classList.toggle('hidden', target !== 's3');
+    }
+    let spitypes = document.getElementsByClassName('spitype');
+    for (var i = 0; i < spitypes.length; i++) {
+      let radio = spitypes[i];
+      let label = radio.closest('label');
+      if(radio.classList.contains('custom')) continue;
+      if(radio.classList.contains('vspi')){
+        setSpiLabel(radio, target === 's3' ? 'FSPI (mosi-11, miso-13, sck-12)' : 'VSPI (mosi-23, miso-19, sck-18)');
+      }else{
+        setSpiLabel(radio, 'HSPI (mosi-13, miso-12, sck-14)');
+        if(label) label.classList.toggle('hidden', target === 's3');
+      }
+    }
+    if(target === 's3'){
+      let groups = {};
+      for (var i = 0; i < spitypes.length; i++) {
+        let radio = spitypes[i];
+        if(!groups[radio.name]) groups[radio.name] = [];
+        groups[radio.name].push(radio);
+      }
+      for (let name in groups) {
+        let checked = groups[name].find(function(r){ return r.checked; });
+        if(checked && !checked.classList.contains('vspi') && !checked.classList.contains('custom')){
+          let fallback = groups[name].find(function(r){ return r.classList.contains('vspi'); });
+          if(fallback) fallback.click();
+        }
+      }
+    }
+  }
+
+  function previewLi(id, cls, html){
+    return '<li id="' + id + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + (html || '') + '</li>';
+  }
+  function previewStaticLi(id, label){
+    return '<li id="' + id + '"><div class="preview-pin preview-pin-dis preview-pin-static">' + (label || 'X') + '</div></li>';
+  }
+  function buildS3PreviewLeft(){
+    let h = '<ul>';
+    h += previewLi('pwr-3v3', '', '<div class="preview-pin preview-pin-pwr preview-pin-static">3v3</div>');
+    h += previewLi('pwr-3v3b', '', '<div class="preview-pin preview-pin-pwr preview-pin-static">3v3</div>');
+    h += previewLi('gpio-en', 'movable movable-rst');
+    [4,5,6,7,15,16,17,18,8,3,46,9,10,11,12,13,14].forEach(function(pin){ h += previewLi('gpio-' + pin, 'movable'); });
+    h += previewLi('pwr-5v', '', '<div class="preview-pin preview-pin-pwr preview-pin-static">5v</div>');
+    h += previewStaticLi('pwr-gn1', 'GND');
+    h += '</ul>';
+    return h;
+  }
+  function buildS3PreviewRight(){
+    let h = '<ul>';
+    h += previewStaticLi('pwr-gn2', 'GND');
+    h += previewStaticLi('gpio-43', 'TX');
+    h += previewStaticLi('gpio-44', 'RX');
+    [1,2,42,41,40,39,38,37,36,35,0,45,48,47,21].forEach(function(pin){ h += previewLi('gpio-' + pin, 'movable'); });
+    h += previewStaticLi('gpio-20', 'USB');
+    h += previewStaticLi('gpio-19', 'USB');
+    h += previewStaticLi('pwr-gn3', 'GND');
+    h += previewStaticLi('pwr-gn4', 'GND');
+    h += '</ul>';
+    return h;
+  }
+  function setPreviewBoard(target){
+    let left = document.getElementById('preview-pins-left');
+    let right = document.getElementById('preview-pins-right');
+    let center = document.getElementById('preview-pins-center');
+    if(target === 's3'){
+      left.innerHTML = buildS3PreviewLeft();
+      right.innerHTML = buildS3PreviewRight();
+      center.classList.add('s3');
+      center.innerHTML = '';
+    }else{
+      left.innerHTML = classicPreviewLeft;
+      right.innerHTML = classicPreviewRight;
+      center.classList.remove('s3');
+      center.innerHTML = '';
+    }
+  }
+
   function donePreview(){
-    document.getElementById('preview').classList.add('hidden');;
+    document.getElementById('preview').classList.add('hidden');
     let elements = document.getElementsByClassName('preview-pin');
     for (var i = elements.length -1; i >= 0; i--) {
       if(!elements[i].classList.contains("preview-pin-static")) elements[i].remove();
@@ -1325,20 +1798,14 @@
       doAlert("error", "Error filling values");
       return;
     }
-    let pinWrover = document.getElementsByClassName("preview-pin-wrover");
-    for (var i = pinWrover.length -1; i >= 0; i--) {
-      pinWrover[i].parentNode.classList.remove("add");
-      pinWrover[i].remove();
-    }
-    let movableDynamic = document.getElementsByClassName("movable-dynamic");
-    for (var i = 0; i < movableDynamic.length; i++) {
-      movableDynamic[i].classList.add("movable");
-    }
-    if(isWrover){
+    const target = getTarget();
+    setPreviewBoard(target);
+    if(target === 'wrover'){
       for (var i = 16; i <= 17; i++) {
         let targetId=document.getElementById("gpio-"+i);
+        if(!targetId) continue;
         let previewPin = document.createElement("div");
-        previewPin.classList.add("preview-pin"); //preview-pin preview-pin-dis preview-pin-static
+        previewPin.classList.add("preview-pin");
         previewPin.classList.add("preview-pin-dis");
         previewPin.classList.add("preview-pin-static");
         previewPin.classList.add("preview-pin-wrover");
@@ -1350,24 +1817,19 @@
     let spitypes = document.getElementsByClassName("spitype");
     for (var i = 0; i < spitypes.length; i++) {
       if(spitypes[i].offsetParent === null) continue;
-      const spiPins = [];
       const spiNames = ["MOSI","MISO","SCK"];
       if(spitypes[i].checked){
-        if(spitypes[i].classList.contains("vspi")){
-          spiPins[0]=23; spiPins[1]=19; spiPins[2]=18;
-        }else if(spitypes[i].classList.contains("custom")){
-          
-        }else{
-        	spiPins[0]=13; spiPins[1]=12; spiPins[2]=14;
-        }
+        const spiPins = getBusPins(spitypes[i], target);
+        if(!spiPins) continue;
         let color = "preview-" + spitypes[i].getAttribute("data-color");
         for (var k = 0; k < spiPins.length; k++) {
           let targetId=document.getElementById("gpio-"+spiPins[k]);
+          if(!targetId) continue;
           let previewPin = document.createElement("div");
           previewPin.classList.add("preview-pin");
           previewPin.classList.add(color);
           previewPin.innerHTML = spitypes[i].getAttribute("data-define") + spiNames[k] + "&nbsp;["+spiPins[k]+"]";
-          previewPin.id = "preview-static-"+k;
+          previewPin.id = "preview-static-"+i+"-"+k;
           targetId.appendChild(previewPin);
           targetId.classList.remove("movable");
         }
@@ -1376,6 +1838,7 @@
     let textinputs = document.getElementsByClassName("textinput");
     for (var i = 0; i < textinputs.length; i++) {
       if(textinputs[i].offsetParent === null) continue;
+      if(textinputs[i].classList.contains("optinput")) continue;
       if(textinputs[i].value!="" && textinputs[i].value!="255"){
         let targetId=document.getElementById("gpio-"+textinputs[i].value);
         if(textinputs[i].value=="-1") targetId=document.getElementById("gpio-en");
@@ -1394,19 +1857,18 @@
       }else{
         let targetId=document.getElementById("preview-pins-unused");
         let color = "preview-" + textinputs[i].getAttribute("data-color");
-          let previewPin = document.createElement("div");
-          previewPin.classList.add("preview-pin");
-          previewPin.classList.add(color);
-          previewPin.setAttribute("data-parent", textinputs[i].id);
-          previewPin.setAttribute("data-value", textinputs[i].value);
-          previewPin.setAttribute("data-define", textinputs[i].getAttribute("data-define"));
-          previewPin.innerHTML = textinputs[i].getAttribute("data-define");
-          previewPin.id = "preview-"+i;
-          targetId.appendChild(previewPin);
+        let previewPin = document.createElement("div");
+        previewPin.classList.add("preview-pin");
+        previewPin.classList.add(color);
+        previewPin.setAttribute("data-parent", textinputs[i].id);
+        previewPin.setAttribute("data-value", textinputs[i].value);
+        previewPin.setAttribute("data-define", textinputs[i].getAttribute("data-define"));
+        previewPin.innerHTML = textinputs[i].getAttribute("data-define");
+        previewPin.id = "preview-"+i;
+        targetId.appendChild(previewPin);
       }
     }
     document.getElementById('preview').classList.remove('hidden');
-    
     let movable = document.getElementsByClassName("movable");
     for (var i = 0; i < movable.length; i++) {
       let draggable = movable[i].getElementsByClassName("preview-pin")[0];
@@ -1429,29 +1891,39 @@
     atimeout = setTimeout(dontAlert, atimeout);
   }
   function saveAlert(atype, atext){
-    localStorage.setItem('alert', atext);
-    localStorage.setItem('atype', atype);
+    try {
+      localStorage.setItem('alert', atext);
+      localStorage.setItem('atype', atype);
+    } catch(e) {}
   }
   function loadAlert(){
-    let salert = localStorage.getItem('alert');
-    if(salert){
-      let satype = localStorage.getItem('atype');
-      doAlert(satype, salert);
-      localStorage.removeItem('alert');
-      localStorage.removeItem('atype');
-    }
+    try {
+      let salert = localStorage.getItem('alert');
+      if(salert){
+        let satype = localStorage.getItem('atype');
+        doAlert(satype, salert);
+        localStorage.removeItem('alert');
+        localStorage.removeItem('atype');
+      }
+    } catch(e) {}
   }
   function dspRadioClick(){
     let target=this.getAttribute('data-target');
-    document.getElementById("display-pins").classList.add("hidden");
-    document.getElementById("pins-spi").classList.add("hidden");
-    document.getElementById("pins-i2c").classList.add("hidden");
-    document.getElementById("pins-lcd").classList.add("hidden");
+    ["display-pins","pins-spi","pins-i2c","pins-lcd","pins-qspi","pins-tft-common","pins-7735"].forEach(function(id){
+      let el=document.getElementById(id);
+      if(el) el.classList.add("hidden");
+    });
     if(target!="dmy") document.getElementById("display-pins").classList.remove("hidden");
-    if(target=="spi") document.getElementById("pins-spi").classList.remove("hidden");
+    if(target=="spi"){
+      document.getElementById("pins-spi").classList.remove("hidden");
+      document.getElementById("pins-tft-common").classList.remove("hidden");
+    }
+    if(target=="qspi"){
+      document.getElementById("pins-qspi").classList.remove("hidden");
+      document.getElementById("pins-tft-common").classList.remove("hidden");
+    }
     if(target=="i2c") document.getElementById("pins-i2c").classList.remove("hidden");
     if(target=="lcd") document.getElementById("pins-lcd").classList.remove("hidden");
-    document.getElementById("pins-7735").classList.add("hidden");
     if(this.hasAttribute('data-st')) {
       document.getElementById("pins-7735").classList.remove("hidden");
       document.getElementsByClassName("initr-blacktab")[0].click();
@@ -1466,7 +1938,7 @@
   }
   function buttonsUseClick(){
     let hiddenradio = document.getElementById("scontent-buttons").getElementsByClassName("hiddenradio");
-    let  pinbuttons = document.getElementsByClassName(" pinbuttons");
+    let pinbuttons = document.getElementsByClassName(" pinbuttons");
     if(this.checked){
       document.getElementById("buttons-pins").classList.remove("hidden");
       for (var i = 0; i < hiddenradio.length; i++) {
@@ -1524,12 +1996,24 @@
     let target = this.getAttribute("data-target");
     let targetId = document.getElementById(target);
     if(targetId) targetId.classList.toggle("hidden");
+    let extra = this.getAttribute("data-extra");
+    if(extra){
+      let extraId = document.getElementById(extra);
+      if(extraId) extraId.classList.toggle("hidden");
+    }
   }
   function sdRadioClick(){
-  	let sdcustom=this.classList.contains('sdcustom');
-  	let sdcustompins = document.getElementsByClassName("sdcustompin");
-  	for (var i = 0; i < sdcustompins.length; i++) {
+    let sdcustom=this.classList.contains('sdcustom');
+    let sdcustompins = document.getElementsByClassName("sdcustompin");
+    for (var i = 0; i < sdcustompins.length; i++) {
       if(!sdcustom) sdcustompins[i].classList.add("hidden"); else sdcustompins[i].classList.remove("hidden");
+    }
+  }
+  function tsBusClick(){
+    let tscustom=this.classList.contains('tscustom');
+    let tscustompins = document.getElementsByClassName("tscustompin");
+    for (var i = 0; i < tscustompins.length; i++) {
+      if(!tscustom) tscustompins[i].classList.add("hidden"); else tscustompins[i].classList.remove("hidden");
     }
   }
   function initCheckboxes(){
@@ -1537,6 +2021,10 @@
     let elements = sdsp.getElementsByClassName("radio");
     for (var i = 0; i < elements.length; i++) {
       elements[i].addEventListener('click', dspRadioClick, false);
+    }
+    elements = document.getElementsByClassName("espmodule");
+    for (var i = 0; i < elements.length; i++) {
+      elements[i].addEventListener('click', onModuleClick, false);
     }
     document.getElementsByClassName("plus-nextion")[0].addEventListener('click', nextionBoxClick, false);
     document.getElementsByClassName("control-buttons")[0].addEventListener('click', buttonsUseClick, false);
@@ -1546,10 +2034,15 @@
     for (var i = 0; i < elements.length; i++) {
       elements[i].addEventListener('click', audioRadioClick, false);
     }
-    sdsection = document.getElementById("sdcard");
+    let sdsection = document.getElementById("sdcard");
     elements = sdsection.getElementsByClassName("radio");
     for (var i = 0; i < elements.length; i++) {
       elements[i].addEventListener('click', sdRadioClick, false);
+    }
+    let tssection = document.getElementById("ts-res");
+    elements = tssection.getElementsByClassName("radio");
+    for (var i = 0; i < elements.length; i++) {
+      elements[i].addEventListener('click', tsBusClick, false);
     }
     sdsp = document.getElementById("scontent-buttons");
     elements = sdsp.getElementsByClassName("radio");
@@ -1588,67 +2081,111 @@
     for (var i = 0; i < elements.length; i++) {
       elements[i].addEventListener('click', function(){
         let target = this.getAttribute("data-target");
-        if(this.checked) document.getElementById(target).classList.remove("hidden"); else document.getElementById(target).classList.add("hidden");
+        let targetId = document.getElementById(target);
+        if(targetId){
+          if(this.checked) targetId.classList.remove("hidden"); else targetId.classList.add("hidden");
+        }
+        let extra = this.getAttribute("data-extra");
+        if(extra){
+          let extraId = document.getElementById(extra);
+          if(extraId){
+            if(this.checked) extraId.classList.remove("hidden"); else extraId.classList.add("hidden");
+          }
+        }
       }, false);
     }
   }
-  function validatePins(){
-    let elements = document.getElementsByClassName("textinput");
-    var hspibusy = false;
-    var vspibusy = false;
-    isWrover = document.getElementsByClassName("espmodule")[1].checked;
-    for (var i = 0; i < elements.length; i++) {
-      elements[i].classList.remove("error");
-      elements[i].classList.remove("conflict");
-      elements[i].classList.remove("invalid");
-      elements[i].classList.remove("wrover");
-      elements[i].classList.remove("vspi");
-      elements[i].classList.remove("hspi");
-    }
-    let sdspic=document.getElementsByClassName("sdspic");
-		for (var sd = 0; sd < sdspic.length; sd++) {
-			if(sdspic[sd].offsetParent === null) continue;
-			if(sdspic[sd].value==""){
-				sdspic[sd].classList.add("error");
-        sdspic[sd].scrollIntoView({behavior: "smooth", block: "center", inline: "nearest"});
+  function validateCustomFields(className, target, strict){
+    let valid = getValidGPIOs(target);
+    let fields = document.getElementsByClassName(className);
+    for (var i = 0; i < fields.length; i++) {
+      if(!isVisible(fields[i])) continue;
+      let raw = fields[i].value;
+      if(raw === ''){
+        if(strict){
+          fields[i].classList.add('error');
+          fields[i].scrollIntoView({behavior: "smooth", block: "center", inline: "nearest"});
+          return false;
+        }
+        continue;
+      }
+      if(!strict && (raw === '-1' || raw === '255')) continue;
+      let intVal = parseInt(raw, 10);
+      if(!/^\d+$/.test(raw) || intVal < 0 || intVal === 255 || !valid.includes(intVal)){
+        fields[i].classList.add('error');
+        fields[i].classList.add('invalid');
+        fields[i].scrollIntoView({behavior: "smooth", block: "center", inline: "nearest"});
         return false;
-			}
-		}
+      }
+    }
+    return true;
+  }
+  function validatePins(strict=true){
+    clearErrorClasses();
+    const target = getTarget();
+    isWrover = (target === 'wrover');
+    const valid = getValidGPIOs(target);
+    if(!validateCustomFields('sdspic', target, strict)) return false;
+    if(!validateCustomFields('tspspic', target, strict)) return false;
+    let reserved = {};
     let spitype = document.getElementsByClassName("spitype");
     for (var i = 0; i < spitype.length; i++) {
       if(spitype[i].offsetParent === null) continue;
-      if(spitype[i].checked){
-        if(spitype[i].classList.contains("vspi")) vspibusy=true; else hspibusy=true;
-        //if(spitype[i].classList.contains("hspi")) hspibusy=true;
-        if(spitype[i].classList.contains("custom")) { vspibusy=false; hspibusy=false; }
+      if(!spitype[i].checked) continue;
+      let pins = getBusPins(spitype[i], target);
+      if(!pins) continue;
+      let busClass = getBusClass(spitype[i], target);
+      for (var k = 0; k < pins.length; k++) {
+        reserved[pins[k]] = busClass;
       }
     }
+    let elements = document.getElementsByClassName("textinput");
     for (var i = 0; i < elements.length; i++) {
-      if(elements[i].offsetParent === null || elements[i].value=="" || elements[i].value=="-1" || elements[i].value=="255") continue;
-      if(hspibusy==true && hspiGPIOs.includes(parseInt(elements[i].value))){
+      if(elements[i].classList.contains('optinput')) continue;
+      if(elements[i].offsetParent === null) continue;
+      let raw = elements[i].value;
+      if(raw == ""){
+        if(strict){
+          elements[i].classList.add("error");
+          elements[i].scrollIntoView({behavior: "smooth", block: "center", inline: "nearest"});
+          return false;
+        }
+        continue;
+      }
+      if(raw == "-1" || raw == "255") continue;
+      if(!/^\d+$/.test(raw)){
         elements[i].classList.add("error");
-        elements[i].classList.add("hspi");
+        elements[i].classList.add("invalid");
         elements[i].scrollIntoView({behavior: "smooth", block: "center", inline: "nearest"});
         return false;
       }
-      if(vspibusy==true && vspiGPIOs.includes(parseInt(elements[i].value))){
+      let intVal = parseInt(raw, 10);
+      if(Object.prototype.hasOwnProperty.call(reserved, intVal)){
         elements[i].classList.add("error");
-        elements[i].classList.add("vspi");
+        elements[i].classList.add(reserved[intVal]);
         elements[i].scrollIntoView({behavior: "smooth", block: "center", inline: "nearest"});
         return false;
       }
-      var validGPIOsFiltered = isWrover?validGPIOs.filter(function(value, index, arr){  return value != 16 && value != 17; }):validGPIOs;
-      let intVal = parseInt(elements[i].value);
-      if(!validGPIOsFiltered.includes(intVal)) {
+      if(target === 'wrover' && (intVal === 16 || intVal === 17)){
         elements[i].classList.add("error");
-        elements[i].classList.add((intVal==16 || intVal==17)?"wrover":"invalid");
+        elements[i].classList.add("wrover");
+        elements[i].scrollIntoView({behavior: "smooth", block: "center", inline: "nearest"});
+        return false;
+      }
+      if(!valid.includes(intVal)){
+        elements[i].classList.add("error");
+        elements[i].classList.add("invalid");
         elements[i].scrollIntoView({behavior: "smooth", block: "center", inline: "nearest"});
         return false;
       }
       for (var k = 0; k < elements.length; k++) {
-        if(elements[k].offsetParent === null || elements[k].value=="" || elements[i].value=="-1" || elements[i].value=="255") continue;
-        if(elements[i]==elements[k]) continue;
-        if(elements[i].value==elements[k].value){
+        if(elements[k] == elements[i]) continue;
+        if(elements[k].classList.contains('optinput')) continue;
+        if(elements[k].offsetParent === null) continue;
+        let rawK = elements[k].value;
+        if(rawK == "" || rawK == "-1" || rawK == "255") continue;
+        if(!/^\d+$/.test(rawK)) continue;
+        if(parseInt(rawK, 10) === intVal){
           elements[i].classList.add("error");
           elements[i].classList.add("conflict");
           elements[k].classList.add("error");
@@ -1658,14 +2195,42 @@
         }
       }
     }
+    let optinputs = document.getElementsByClassName("optinput");
+    for (var i = 0; i < optinputs.length; i++) {
+      if(optinputs[i].offsetParent === null) continue;
+      let raw = optinputs[i].value.trim();
+      if(raw === ''){
+        if(strict){
+          optinputs[i].classList.add('error');
+          optinputs[i].scrollIntoView({behavior: "smooth", block: "center", inline: "nearest"});
+          return false;
+        }
+        continue;
+      }
+      if(!/^\d+$/.test(raw)){
+        optinputs[i].classList.add('error');
+        optinputs[i].classList.add('invalid');
+        optinputs[i].scrollIntoView({behavior: "smooth", block: "center", inline: "nearest"});
+        return false;
+      }
+      let val = parseInt(raw, 10);
+      let min = optinputs[i].getAttribute('data-min');
+      let max = optinputs[i].getAttribute('data-max');
+      if((min !== null && val < parseInt(min, 10)) || (max !== null && val > parseInt(max, 10))){
+        optinputs[i].classList.add('error');
+        optinputs[i].classList.add('invalid');
+        optinputs[i].scrollIntoView({behavior: "smooth", block: "center", inline: "nearest"});
+        return false;
+      }
+    }
     return true;
   }
   function initTextInputs(){
     let elements = document.getElementsByClassName("textinput");
     for (var i = 0; i < elements.length; i++) {
-      elements[i].addEventListener('focus', function(){this.classList.remove("error");this.select();}, false);
+      elements[i].addEventListener('focus', function(){this.classList.remove("error");this.classList.remove("conflict");this.classList.remove("invalid");this.classList.remove("wrover");this.classList.remove("vspi");this.classList.remove("hspi");this.classList.remove("fspi");this.select();}, false);
       elements[i].addEventListener('blur', function(){
-        validatePins();
+        validatePins(false);
       }, false);
     }
   }
@@ -1674,33 +2239,158 @@
     let rr = params.get('r');
     let ii = params.get('i');
     let vv = params.get('v');
-    if(!rr || !ii || !vv) return;
+    if(!rr && !ii && !vv) return;
+    let datarr = [], dataii = [], datavv = [];
     try {
-      var datarr = JSON.parse("["+rr+"]");
-      var dataii = JSON.parse("["+ii+"]");
-      var datavv = JSON.parse("[\""+vv.replace(/,/g, '","')+"\"]");
-      
+      if(rr) datarr = JSON.parse("["+rr+"]");
+      if(ii) dataii = JSON.parse("["+ii+"]");
+      if(vv) datavv = JSON.parse("[\""+vv.replace(/,/g, '","')+"\"]");
     } catch (error) {
       console.error(error);
       doAlert("error", error);
       return;
     }
-    if(typeof datarr !== 'undefined'){
-      let cboxes = document.getElementsByClassName("checkbox");
-      for (var i = 0; i < cboxes.length; i++) {
-        let aid = parseInt(cboxes[i].id.substr(1));
-        if(datarr.includes(aid) && !cboxes[i].checked) cboxes[i].click();
-        if(!datarr.includes(aid) && cboxes[i].checked) cboxes[i].click();
-      }
-      let rboxes = document.getElementsByClassName("radio");
+    if(rr){
+      let rboxes = document.querySelectorAll('.radio.rbox');
       for (var i = 0; i < rboxes.length; i++) {
-        let aid = parseInt(rboxes[i].id.substr(1));
-        if(datarr.includes(aid)) rboxes[i].click();
+        let aid = parseInt(rboxes[i].id.substr(1), 10);
+        if(datarr.includes(aid) && !rboxes[i].checked) rboxes[i].click();
       }
-      for (var i = 0; i < dataii.length; i++) {
-        document.getElementById("i"+dataii[i]).value = datavv[i].substr(0,3);
+      let changed = true;
+      let guard = 0;
+      while(changed && guard++ < 12){
+        changed = false;
+        let cboxes = document.querySelectorAll('.checkbox.rbox');
+        for (var i = 0; i < cboxes.length; i++) {
+          if(cboxes[i].closest('#preview')) continue;
+          if(cboxes[i].offsetParent === null) continue;
+          let aid = parseInt(cboxes[i].id.substr(1), 10);
+          let want = datarr.includes(aid);
+          if(cboxes[i].checked !== want){
+            cboxes[i].click();
+            changed = true;
+          }
+        }
       }
     }
+    if(ii && vv){
+      for (var i = 0; i < dataii.length; i++) {
+        let el = document.getElementById("i"+dataii[i]);
+        if(!el || i >= datavv.length) continue;
+        let val = String(datavv[i]);
+        let maxlen = el.maxLength > 0 ? el.maxLength : val.length;
+        el.value = val.substr(0, maxlen);
+      }
+    }
+  }
+  function resetForm(){
+    let cboxes = document.querySelectorAll('.checkbox.rbox');
+    for (var i = 0; i < cboxes.length; i++) {
+      if(cboxes[i].closest('#preview')) continue;
+      if(cboxes[i].checked !== cboxes[i].defaultChecked) cboxes[i].click();
+    }
+    let groups = {};
+    let rboxes = document.querySelectorAll('input[type=radio].rbox');
+    for (var i = 0; i < rboxes.length; i++) {
+      if(!groups[rboxes[i].name]) groups[rboxes[i].name] = [];
+      groups[rboxes[i].name].push(rboxes[i]);
+    }
+    for (let name in groups) {
+      let def = groups[name].find(function(r){ return r.defaultChecked; }) || groups[name][0];
+      if(def && !def.checked) def.click();
+    }
+    let inputs = document.querySelectorAll('.textinput');
+    for (var i = 0; i < inputs.length; i++) {
+      inputs[i].value = inputs[i].defaultValue;
+    }
+    clearErrorClasses();
+    updateTargetUI();
+  }
+  function setChecked(id, want){
+    let el = document.getElementById(id);
+    if(el && el.checked !== want) el.click();
+  }
+  function openSetup(target){
+    let el = document.querySelector('.checkbox-setup[data-target="' + target + '"]');
+    if(el && !el.checked) el.click();
+  }
+  function setInput(id, val){
+    let el = document.getElementById(id);
+    if(el) el.value = val;
+  }
+  function applyPreset(name){
+    resetForm();
+    let msg = '';
+    if(name === 'jc4827-i2s' || name === 'jc4827-vs1053'){
+      setChecked('r79', true);
+      openSetup('setup-display');
+      setChecked('r84', true);
+      setInput('i53', '45'); setInput('i54', '47'); setInput('i55', '21');
+      setInput('i56', '48'); setInput('i57', '40'); setInput('i58', '39');
+      setInput('i59', '32000000');
+      setInput('i3', '-1'); setInput('i4', '1');
+      openSetup('setup-encoders');
+      setChecked('r54', true);
+      setInput('i28', '14'); setInput('i29', '9'); setInput('i30', '6');
+      openSetup('setup-touchscreen');
+      setChecked('r61', true);
+      setInput('i35', '8'); setInput('i36', '4'); setInput('i37', '3'); setInput('i38', '38');
+      setChecked('r85', true);
+      openSetup('setup-sdcard');
+      setInput('i39', '10');
+      openSetup('setup-etc');
+      setChecked('r87', false);
+      if(name === 'jc4827-i2s'){
+        setChecked('r43', true);
+        setInput('i15', '16'); setInput('i16', '7'); setInput('i17', '15');
+        msg = 'JC4827W543C (I2S) preset applied';
+      }else{
+        setChecked('r44', true);
+        setInput('i18', '7'); setInput('i19', '15'); setInput('i20', '16'); setInput('i21', '17');
+        msg = 'JC4827W543C (VS1053) preset applied';
+      }
+    }else if(name === 'cyd2432'){
+      openSetup('setup-display');
+      setChecked('r19', true);
+      setChecked('r42', true);
+      setInput('i1', '2'); setInput('i2', '15'); setInput('i3', '-1'); setInput('i4', '21');
+      setChecked('r43', true);
+      setInput('i15', '22'); setInput('i16', '16'); setInput('i17', '4');
+      openSetup('setup-touchscreen');
+      setChecked('r60', true);
+      setChecked('r88', true);
+      setInput('i34', '33');
+      setInput('i50', '25'); setInput('i51', '39'); setInput('i52', '32');
+      openSetup('setup-sdcard');
+      setInput('i39', '5');
+      openSetup('setup-etc');
+      setChecked('r66', true); setInput('i40', '17');
+      setChecked('r86', true);
+      setChecked('r67', true); setInput('i41', '27');
+      setChecked('r70', true); setInput('i44', '34');
+      setInput('i61', '1024');
+      msg = 'ESP32-2432S028R preset applied';
+    }else if(name === 'cyd3248'){
+      openSetup('setup-display');
+      setChecked('r29', true);
+      setChecked('r42', true);
+      setInput('i1', '2'); setInput('i2', '15'); setInput('i3', '-1'); setInput('i4', '27');
+      setChecked('r43', true);
+      setInput('i15', '22'); setInput('i16', '16'); setInput('i17', '4');
+      openSetup('setup-touchscreen');
+      setChecked('r61', true);
+      setInput('i35', '33'); setInput('i36', '32'); setInput('i37', '21'); setInput('i38', '25');
+      openSetup('setup-sdcard');
+      setInput('i39', '5');
+      openSetup('setup-etc');
+      setChecked('r66', true); setInput('i40', '17');
+      setChecked('r86', true);
+      setChecked('r70', true); setInput('i44', '34');
+      setInput('i61', '1024');
+      msg = 'ESP32-3248S035C preset applied (IR disabled: GPIO21 conflicts with GT911 INT)';
+    }
+    let status = document.getElementById('preset-status');
+    if(status) status.innerText = msg;
   }
   function initHelp(){
     let elements = document.getElementsByClassName("help");
@@ -1721,6 +2411,8 @@
     }
   }
   function onLoad(event) {
+    classicPreviewLeft = document.getElementById("preview-pins-left").innerHTML;
+    classicPreviewRight = document.getElementById("preview-pins-right").innerHTML;
     document.title = document.title+" - "+GVERSION;
     let ttl = document.getElementById("pagetitle");
     ttl.innerText = document.title;
@@ -1728,7 +2420,9 @@
     initCheckboxes();
     initTextInputs();
     initHelp();
+    updateTargetUI();
     loadConfigFromUrl();
+    updateTargetUI();
     loadAlert();
   }
   function topFunction(){
@@ -1801,14 +2495,11 @@
     let out = "";
     let adafruit = false;
     let lr = document.getElementsByClassName("libs-required");
-    let tsxpt = document.getElementsByClassName("touchscreen-xpt")[0];
-    /* Here goes! */
     for (var i = 0; i < lr.length; i++) {
       if(lr[i].offsetParent === null) continue;
       if(!lr[i].checked) continue;
       if(lr[i].classList.contains("adafruit") && !adafruit){
         out += "Adafruit GFX Library, ";
-        console.log(lr[i].getAttribute("data-type"));
         adafruit = true;
       }
       let libs = lr[i].getAttribute("data-libs");
@@ -1817,7 +2508,7 @@
       out += libs + ", ";
     }
     if(out!="") out = "\n/* !!! Attention !!! */\n/* This configuration depends on some additional libraries. Please install them using the library manager: */\n/* " + out.slice(0, -2) + " */\n\n";
-    return out; /* Pewuuu! */
+    return out;
   }
   function formatExport(input, toClipboard){
     let out = `#ifndef myoptions_h\n#define myoptions_h\n\n/* Generated by myoptions.h generator - ${GVERSION} */\n/* ${getLink(true)} */\n/* Put this file next to yoRadio.ino and restart Arduino IDE. */\n${libsRequired()}/* !!! Do not be alarmed, all right, the default values ​​are not included in this file !!! */\n\n${input}\n\n#endif\n`;
@@ -1831,59 +2522,84 @@
     }
     downloadFile("myoptions.h", out);
   }
-  function doExport(toClipboard=false){
-    if(!validatePins()) {
-      doAlert("error", "Error filling values");
-      return;
+  function generateOptions(){
+    let outstr = "";
+    const target = getTarget();
+    let sdCustomRadio = document.querySelector('#sdcard .sdcustom');
+    let usesSdCustom = sdCustomRadio && sdCustomRadio.checked && isVisible(sdCustomRadio);
+    let tsCustomRadio = document.querySelector('#ts-res .tscustom');
+    let usesTsCustom = tsCustomRadio && tsCustomRadio.checked && isVisible(tsCustomRadio);
+    if(usesSdCustom) {
+      let sdspic = document.getElementsByClassName("sdspic");
+      let sdout = "";
+      for (var sd = 0; sd < sdspic.length; sd++) {
+        if(sdspic[sd].value == ""){
+          sdspic[sd].classList.add("error");
+          sdspic[sd].scrollIntoView({behavior: "smooth", block: "center", inline: "nearest"});
+          return null;
+        }
+        sdout += sdspic[sd].value + ", ";
+      }
+      outstr += "#define SD_SPIPINS\t"+sdout.slice(0, -2)+"\t\t\t/* SCK, MISO, MOSI */\n";
+    }
+    if(usesTsCustom) {
+      let tspspic = document.getElementsByClassName("tspspic");
+      let tsout = "";
+      for (var ts = 0; ts < tspspic.length; ts++) {
+        if(tspspic[ts].value == ""){
+          tspspic[ts].classList.add("error");
+          tspspic[ts].scrollIntoView({behavior: "smooth", block: "center", inline: "nearest"});
+          return null;
+        }
+        tsout += tspspic[ts].value + ", ";
+      }
+      outstr += "#define TS_SPIPINS\t"+tsout.slice(0, -2)+"\t\t\t/* SCK, MISO, MOSI */\n";
     }
     let forexport = document.getElementsByClassName("forexport");
-    let outstr = "";
-    let sdcustom = document.getElementsByClassName("sdcustom")[0];
-    let usesdcustom = sdcustom.checked && sdcustom.offsetParent !== null;
-    if(usesdcustom) {
-			let sdspic=document.getElementsByClassName("sdspic");
-			let sdout = "";
-			for (var sd = 0; sd < sdspic.length; sd++) {
-				sdout+=sdspic[sd].value+", ";
-			}
-			outstr += "#define SD_SPIPINS\t"+sdout.slice(0, -2)+"\t\t\t/* SCK, MISO, MOSI */\n";
-		}
     for (var i = 0; i < forexport.length; i++) {
       if(forexport[i].offsetParent === null) continue;
-      /*************************************************************/
-      if(forexport[i].getAttribute('data-export')=="RADIO"){
+      let etype = forexport[i].getAttribute('data-export');
+      if(etype == "RADIO"){
         let define = forexport[i].getAttribute('data-define');
+        if((define == "SD_HSPI" && usesSdCustom) || (define == "TS_HSPI" && usesTsCustom)) continue;
         let elements = forexport[i].getElementsByClassName("radio");
         for (var j = 0; j < elements.length; j++) {
           if(elements[j].checked && elements[j].offsetParent !== null){
             let dtype = elements[j].getAttribute('data-type');
-            if(dtype=="default" || usesdcustom) break;
+            if(dtype=="default") break;
             outstr += "#define " + define + "\t\t\t" + dtype + "\n";
             break;
           }
         }
-        let rotate90 = document.getElementsByClassName("rotate90")[0];
-        let invertTitle = document.getElementsByClassName("invert-title")[0];
-        
-        if(rotate90.checked && rotate90.offsetParent !== null && forexport[i].hasAttribute("data-displays")) outstr += "#define ROTATE_90\t\t\ttrue\n";
-        if(invertTitle.checked && invertTitle.offsetParent !== null && forexport[i].hasAttribute("data-invert")) outstr += "#define DSP_INVERT_TITLE\t\t\ttrue\n";
+        if(forexport[i].hasAttribute("data-displays")){
+          let rotate90 = document.getElementsByClassName("rotate90")[0];
+          let invertTitle = document.getElementsByClassName("invert-title")[0];
+          if(rotate90 && rotate90.checked && rotate90.offsetParent !== null) outstr += "#define ROTATE_90\t\t\ttrue\n";
+          if(invertTitle && invertTitle.offsetParent !== null && !invertTitle.checked) outstr += "#define DSP_INVERT_TITLE\t\t\tfalse\n";
+        }
       }
-      
-      /*************************************************************/
-      if(forexport[i].getAttribute('data-export')=="PINS"){
+      if(etype == "PINS"){
         let isButtons = forexport[i].classList.contains("buttons-pins");
         let elements = forexport[i].getElementsByClassName("textinput");
         for (var j = 0; j < elements.length; j++) {
-        	if(elements[j].classList.contains('exclude')) continue;
+          if(elements[j].classList.contains('exclude')) continue;
+          if(elements[j].classList.contains('optinput')) continue;
           if(elements[j].offsetParent !== null){
             let define = elements[j].getAttribute('data-define');
             let dtype = elements[j].value;
             if(dtype==""){
               elements[j].classList.add("error");
               elements[j].scrollIntoView({behavior: "smooth", block: "center", inline: "nearest"});
-              return;
+              return null;
             }
-            if(defaultValues[define]!=dtype) outstr += "#define " + define + "\t\t\t" + dtype + "\n";
+            if(define === "LED_BUILTIN" && target === 's3'){
+              if(dtype != "255"){
+                if(!outstr.includes("#define USE_BUILTIN_LED")) outstr += "#define USE_BUILTIN_LED\t\t\tfalse\n";
+                if(defaultValues[define] != dtype) outstr += "#define LED_BUILTIN_S3\t\t\t" + dtype + "\n";
+              }
+            }else if(defaultValues[define] != dtype){
+              outstr += "#define " + define + "\t\t\t" + dtype + "\n";
+            }
           }
         }
         if(isButtons){
@@ -1891,25 +2607,48 @@
           if(!buttonpullup.checked && buttonpullup.offsetParent !== null) outstr += "#define BTN_INTERNALPULLUP\t\t\tfalse\n";
         }
       }
-      /*************************************************************/
-      if(forexport[i].getAttribute('data-export')=="SET"){
+      if(etype == "SET"){
         let elements = forexport[i].getElementsByClassName("setitem");
         for (var j = 0; j < elements.length; j++) {
           if(elements[j].offsetParent !== null && elements[j].checked != (elements[j].getAttribute('data-default') === 'true')){
             let define = elements[j].getAttribute('data-define');
+            if(define === "USE_BUILTIN_LED" && outstr.includes("#define USE_BUILTIN_LED")) continue;
             outstr += "#define " + define + "\t\t\t" + elements[j].checked + "\n";
           }
         }
       }
-      /*************************************************************/
-      if(forexport[i].getAttribute('data-export')=="AUDIO"){
+      if(etype == "OPTIONS"){
+        let elements = forexport[i].getElementsByClassName("optinput");
+        for (var j = 0; j < elements.length; j++) {
+          if(elements[j].offsetParent === null) continue;
+          let define = elements[j].getAttribute('data-define');
+          let dtype = elements[j].value.trim();
+          if(dtype == ""){
+            elements[j].classList.add("error");
+            elements[j].scrollIntoView({behavior: "smooth", block: "center", inline: "nearest"});
+            return null;
+          }
+          let def = elements[j].getAttribute('data-default');
+          if(def === null) def = defaultValues[define];
+          if(String(def) != String(dtype)) outstr += "#define " + define + "\t\t\t" + dtype + "\n";
+        }
+      }
+      if(etype == "AUDIO"){
         if(document.getElementsByClassName("vs1053")[0].checked) outstr += "#define I2S_DOUT\t\t\t255\n";
         if(document.getElementsByClassName("i2s-internal")[0].checked) outstr += "#define I2S_INTERNAL\t\t\ttrue\n";
         if(document.getElementsByClassName("force-mono")[0].checked) outstr += "#define PLAYER_FORCE_MONO\t\t\ttrue\n";
       }
-      /*************************************************************/
     }
-    formatExport(outstr,toClipboard);
+    return outstr;
+  }
+  function doExport(toClipboard=false){
+    if(!validatePins()) {
+      doAlert("error", "Error filling values");
+      return;
+    }
+    let outstr = generateOptions();
+    if(outstr === null) return;
+    formatExport(outstr, toClipboard);
   }
   /* DRAGDROP */
   let dragged;
