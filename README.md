@@ -46,3 +46,5 @@ It is a single html file that runs in a browser (chrome, firefox, opera) or onli
 2. Pick a codepage and edit glyphs.
 3. Click **Download .h** and save it as `yoRadio/src/displays/fonts/glcd_cpXXXX.h`.
 
+##### More info:
+[using-the-visual-editor](https://github.com/e2002/yoradio/blob/main/yoRadio/fonts/README_EN.md#using-the-visual-editor)
